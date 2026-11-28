@@ -1,3 +1,4 @@
+import { CommandArray } from './command-array';
 import { MockNamespace } from './mock-namespace';
 import { PubAdsService } from './pubads-service';
 import { SizeMappingBuilder } from './size-mapping';
@@ -53,7 +54,7 @@ export function createGoogletagMock(): Googletag {
   });
 
   const googletag: Googletag = {
-    cmd: [],
+    cmd: new CommandArray(),
 
     defineSlot(adUnitPath: string, size: GeneralSize, div?: string): Slot | null {
       if (!div) return null;

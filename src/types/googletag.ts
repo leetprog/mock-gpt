@@ -1,3 +1,4 @@
+import type { CommandArray } from '../command-array';
 import type { MockNamespace } from '../mock-namespace';
 import type { PubAdsService } from '../pubads-service';
 import type { SizeMappingBuilder } from '../size-mapping';
@@ -71,7 +72,7 @@ export interface EventTypeMap {
 }
 
 export interface Googletag {
-  cmd: Array<() => void>;
+  cmd: Array<() => void> | CommandArray;
   defineSlot(adUnitPath: string, size: GeneralSize, div?: string): Slot | null;
   defineOutOfPageSlot(adUnitPath: string, div?: string): Slot | null;
   pubads(): PubAdsService;
