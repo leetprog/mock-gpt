@@ -17,6 +17,32 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('enums', () => {
+  it('exposes OutOfPageFormat, TrafficSource, and TagForAgeTreatment matching real GPT', () => {
+    const googletag = createGoogletagMock();
+
+    expect(googletag.enums.OutOfPageFormat).toEqual({
+      TOP_ANCHOR: 0,
+      BOTTOM_ANCHOR: 1,
+      INTERSTITIAL: 2,
+      REWARDED: 3,
+      LEFT_SIDE_RAIL: 4,
+      RIGHT_SIDE_RAIL: 5,
+      GAME_MANUAL_INTERSTITIAL: 6,
+      AD_INTENTS: 7,
+    });
+    expect(googletag.enums.TrafficSource).toEqual({ PURCHASED: 0, ORGANIC: 1 });
+    expect(googletag.enums.TagForAgeTreatment).toEqual({ UNSPECIFIED: 0, CHILD: 1, TEEN: 2 });
+  });
+
+  it('is shared across every mock instance, matching real GPT\'s module-level constants', () => {
+    const a = createGoogletagMock();
+    const b = createGoogletagMock();
+
+    expect(a.enums).toBe(b.enums);
+  });
+});
+
 describe('golden path', () => {
   it('fires the full event lifecycle in order and renders the creative', async () => {
     makeDiv('div-1');

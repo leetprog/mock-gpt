@@ -1,3 +1,4 @@
+import type { enums } from '../enums';
 import type { MockNamespace } from '../mock-namespace';
 import type { PubAdsService } from '../pubads-service';
 import type { SizeMappingBuilder } from '../size-mapping';
@@ -80,5 +81,6 @@ export interface Googletag {
   sizeMapping(): SizeMappingBuilder;
   setConfig(config: PageSettingsConfig): void;
   getConfig(keys: string | string[]): Partial<PageSettingsConfig>;
+  enums: typeof enums;
   mock: MockNamespace;
 }
