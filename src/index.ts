@@ -5,9 +5,14 @@ declare global {
   var googletag: Googletag | undefined;
 }
 
-const queuedFns = Array.isArray(globalThis.googletag?.cmd) ? globalThis.googletag.cmd : [];
+const existing = globalThis.googletag;
+
+// Pulled out before cmd is replaced: a pending fn may call `googletag.pubads()` etc., which
+// only exists on the global once the merge below completes.
+const pending = Array.isArray(existing?.cmd) ? existing.cmd.splice(0) : [];
 
 const googletag = createGoogletagMock();
 
-globalThis.googletag = googletag;
-queuedFns.forEach((fn) => googletag.cmd.push(fn));
+globalThis.googletag = existing ? Object.assign(existing, googletag) : googletag;
+
+pending.forEach((fn) => globalThis.googletag!.cmd.push(fn));

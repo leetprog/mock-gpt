@@ -17,6 +17,27 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('cmd queue', () => {
+  it('executes a pushed function immediately, matching real GPT bootstrap semantics', () => {
+    const googletag = createGoogletagMock();
+    let ran = false;
+    googletag.cmd.push(() => {
+      ran = true;
+    });
+    expect(ran).toBe(true);
+  });
+
+  it('executes every function in a single multi-argument push, in order', () => {
+    const googletag = createGoogletagMock();
+    const order: number[] = [];
+    googletag.cmd.push(
+      () => order.push(1),
+      () => order.push(2),
+    );
+    expect(order).toEqual([1, 2]);
+  });
+});
+
 describe('golden path', () => {
   it('fires the full event lifecycle in order and renders the creative', async () => {
     makeDiv('div-1');
