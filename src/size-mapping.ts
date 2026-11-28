@@ -27,3 +27,18 @@ export function getEffectiveSizes(
   );
   return match ? match[1] : requestedSizes;
 }
+
+export class Sizes {
+  constructor(public width: number = 0, public height: number = 0) {
+    this.getWidth = this.getWidth.bind(this);
+    this.getHeight = this.getHeight.bind(this);
+  }
+
+  getWidth(): number {
+    return this.width;
+  }
+
+  getHeight(): number {
+    return this.height;
+  }
+}
