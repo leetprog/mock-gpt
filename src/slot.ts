@@ -23,14 +23,32 @@ export class Slot {
     private readonly adUnitPath: string,
     private readonly requestedSizes: GeneralSize,
     private readonly divId: string,
-  ) {}
+  ) {
+    this.setTargeting = this.setTargeting.bind(this);
+    this.getAdUnitPath = this.getAdUnitPath.bind(this);
+    this.getSlotElementId = this.getSlotElementId.bind(this);
+    this.getSlotId = this.getSlotId.bind(this);
+  }
 
+  /** @deprecated Not part of the official googletag.Slot interface (@types/google-publisher-tag) — mock-only extension, internal use by PubAdsService. */
   getRequestedSizes(): GeneralSize {
     return this.requestedSizes;
   }
 
+  /** @deprecated Not part of the official googletag.Slot interface (@types/google-publisher-tag) — mock-only extension, internal use by PubAdsService. */
   getSizeMapping(): SizeMappingArray | undefined {
     return this.sizeMapping;
+  }
+
+  getSlotId() {
+    const getId = () => `${this.getAdUnitPath()}_0`;
+    return {
+      getAdUnitPath: this.getAdUnitPath,
+      getDomId: this.getSlotElementId,
+      getName: this.getAdUnitPath,
+      getId,
+      toString: getId,
+    }
   }
 
   addService(service: PubAdsService): this {
@@ -100,6 +118,15 @@ export class Slot {
 
   getTargetingKeys(): string[] {
     return Object.keys(this.config.targeting ?? {});
+  }
+
+  /** @deprecated Not part of the official googletag.Slot interface (@types/google-publisher-tag) — mock-only extension. */
+  getTargetingMap(): Record<string, string[]> {
+    const result: Record<string, string[]> = {};
+    for (const key of this.getTargetingKeys()) {
+      result[key] = this.getTargeting(key);
+    }
+    return result;
   }
 
   _getTargetingSnapshot(): Record<string, string | string[]> {
