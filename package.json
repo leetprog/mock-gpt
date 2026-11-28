@@ -32,7 +32,7 @@
     }
   },
   "scripts": {
-    "dev": "vitest",
+    "dev": "concurrently \"vite\" \"vite build --watch -c vite.iife.config.ts\"",
     "build": "vite build && vite build -c vite.iife.config.ts && tsc --emitDeclarationOnly",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -42,6 +42,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/google-publisher-tag": "^1.20261109.1",
+    "concurrently": "^10.0.7",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "jsdom": "^31.0.1",
