@@ -7,7 +7,7 @@ export interface ResolverContext {
 }
 
 export type ResolvedCreative =
-  | { html: string; size: SingleSizeArray }
+  | { html: string; size: SingleSizeArray; outOfPage?: boolean }
   // `noCompatibleSizes` distinguishes "this viewport's effective sizes had nothing
   // concrete to render" from a generic no-fill — both are normal outcomes, not errors.
   | { isEmpty: true; noCompatibleSizes?: boolean };

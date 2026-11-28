@@ -111,6 +111,8 @@ export class PubAdsService {
 
     if ('isEmpty' in resolved) {
       slot.responseInformation = null;
+      slot.renderedSize = null;
+      slot.outOfPage = false;
       if (collapseMode === 'BEFORE_FETCH' || collapseMode === 'ON_NO_FILL') {
         setDivCollapsed(slot.getSlotElementId(), true);
       }
@@ -133,6 +135,8 @@ export class PubAdsService {
     } else {
       if (collapseMode === 'BEFORE_FETCH') setDivCollapsed(slot.getSlotElementId(), false);
       renderIntoDiv(slot.getSlotElementId(), resolved.html);
+      slot.renderedSize = resolved.size;
+      slot.outOfPage = resolved.outOfPage ?? false;
       slot.responseInformation = {
         advertiserId: null,
         campaignId: null,

@@ -1,5 +1,6 @@
 import type { PubAdsService } from './pubads-service';
 import type { GeneralSize, ResponseInformation, SizeMappingArray, SlotSettingsConfig } from './types/googletag';
+import { Sizes } from './size-mapping';
 
 function mergeTargeting(
   current: Record<string, string | string[]> | null | undefined,
@@ -15,6 +16,8 @@ function mergeTargeting(
 
 export class Slot {
   responseInformation: ResponseInformation | null = null;
+  renderedSize: number[] | string | null = null;
+  outOfPage = false;
 
   private config: SlotSettingsConfig = {};
   private sizeMapping: SizeMappingArray | undefined;
@@ -31,6 +34,18 @@ export class Slot {
 
   getSizeMapping(): SizeMappingArray | undefined {
     return this.sizeMapping;
+  }
+
+  /** @deprecated Not part of the official googletag.Slot interface (@types/google-publisher-tag) — historical GPT method, dropped from current types. Written by PubAdsService once the creative resolver reports it. */
+  getOutOfPage(): boolean {
+    return this.outOfPage;
+  }
+
+  getSizes(): Array<Sizes | string> {
+    if (typeof this.renderedSize === 'string') return [this.renderedSize];
+    return Array.isArray(this.renderedSize) ?
+      [new Sizes(this.renderedSize[0], this.renderedSize[1])] :
+      [new Sizes(0, 0)];
   }
 
   addService(service: PubAdsService): this {
