@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>mock-gpt example</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  .slot-block { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+  .slot-block h2 { margin-top: 0; font-size: 1rem; }
+  .ad-div { border: 2px dashed #999; min-height: 20px; }
+  button { margin: 0.25rem 0.25rem 0.25rem 0; }
+  #log { background: #111; color: #0f0; font-family: monospace; font-size: 0.8rem; padding: 0.75rem; height: 220px; overflow-y: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<h1>mock-gpt example page</h1>
+<p>Loads <code>dist/mock-gpt.js</code> the same way a real site loads <code>gpt.js</code> — via a plain script tag, with the standard <code>cmd</code> queue bootstrap.</p>
+
+<div class="slot-block">
+  <h2>Slot A — plain fixed size [300, 250], default placeholder creative</h2>
+  <div id="div-a" class="ad-div" style="width: 300px; height: 250px;"></div>
+</div>
+
+<div class="slot-block">
+  <h2>Slot B — sizeMapping (ADR-0007), viewport override</h2>
+  <p>
+    <button id="viewport-wide">Set viewport 1024x768 (wide mapping)</button>
+    <button id="viewport-narrow">Set viewport 320x480 (narrow mapping)</button>
+    <button id="refresh-b">Refresh slot B</button>
+  </p>
+  <div id="div-b" class="ad-div" style="width: 100%; max-width: 970px; min-height: 90px;"></div>
+</div>
+
+<div class="slot-block">
+  <h2>Slot C — merged targeting (service + slot, slot wins per key), custom resolver</h2>
+  <div id="div-c" class="ad-div" style="width: 300px; height: 100px;"></div>
+</div>
+
+<div class="slot-block">
+  <h2>Slot D — no compatible size at any viewport + collapseEmptyDivs()</h2>
+  <p>This slot's only sizeMapping entry maps every viewport to an empty size list, so it always no-fills. Its div should collapse (zero height) once rendered.</p>
+  <div id="div-d" class="ad-div" style="width: 300px;"></div>
+</div>
+
+<p>
+  <button id="refresh-all">Refresh all slots</button>
+  <button id="reset-mock">Reset mock (googletag.mock.reset())</button>
+</p>
+
+<h2>Event log</h2>
+<div id="log"></div>
+
+<script>
+  window.googletag = window.googletag || { cmd: [] };
+
+  // Queued before the script loads below — exercises index.ts's queue-draining on install.
+  googletag.cmd.push(function () {
+    log('cmd queued BEFORE script load ran');
+  });
+</script>
+
+<script src="../dist/mock-gpt.js"></script>
+
+<script>
+  function log(message) {
+    var el = document.getElementById('log');
+    el.textContent += message + '\n';
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // Queued after the script already ran — the plain immediate-execution path.
+  googletag.cmd.push(function () {
+    log('cmd queued AFTER script load ran');
+
+    var pubads = googletag.pubads();
+
+    ['slotRequested', 'slotResponseReceived', 'slotRenderEnded', 'slotOnload', 'impressionViewable'].forEach(
+      function (type) {
+        pubads.addEventListener(type, function (event) {
+          log(type + ' — ' + event.slot.getSlotElementId());
+        });
+      },
+    );
+
+    // Slot A — plain.
+    var slotA = googletag.defineSlot('/1234567/plain', [300, 250], 'div-a');
+    slotA.addService(pubads);
+
+    // Slot B — responsive via sizeMapping.
+    var mappingB = googletag
+      .sizeMapping()
+      .addSize([1024, 768], [970, 90])
+      .addSize([320, 0], [300, 50])
+      .build();
+    var slotB = googletag.defineSlot('/1234567/responsive', [300, 50], 'div-b');
+    slotB.defineSizeMapping(mappingB);
+    slotB.addService(pubads);
+
+    // Slot C — merged targeting + custom resolver that echoes it back.
+    pubads.setTargeting('environment', 'example-page');
+    var slotC = googletag.defineSlot('/1234567/targeting', [300, 100], 'div-c');
+    slotC.setTargeting('section', 'homepage');
+    slotC.addService(pubads);
+
+    function firstConcreteSize(sizes) {
+      var list = Array.isArray(sizes[0]) ? sizes : [sizes];
+      var concrete = list.filter(function (s) { return typeof s[0] === 'number'; });
+      return concrete.length ? concrete[0] : null;
+    }
+
+    googletag.mock.setCreativeResolver(function (adUnitPath, context) {
+      if (adUnitPath === '/1234567/targeting') {
+        return Promise.resolve({
+          html: '<pre>' + JSON.stringify(context.targeting, null, 2) + '</pre>',
+          size: [300, 100],
+        });
+      }
+      // Every other slot: behave like the built-in default resolver, but actually
+      // respect effectiveSizes so slot B's viewport demo renders a real size.
+      var size = firstConcreteSize(context.effectiveSizes);
+      if (!size) return Promise.resolve({ isEmpty: true, noCompatibleSizes: true });
+      return Promise.resolve({ html: '<p>mock-gpt: ' + adUnitPath + ' (' + size[0] + 'x' + size[1] + ')</p>', size: size });
+    });
+
+    // Slot D — sizeMapping with an explicitly empty entry -> always no-fill.
+    var mappingD = googletag.sizeMapping().addSize([0, 0], []).build();
+    var slotD = googletag.defineSlot('/1234567/nofill', [300, 250], 'div-d');
+    slotD.defineSizeMapping(mappingD);
+    pubads.collapseEmptyDivs();
+    slotD.addService(pubads);
+
+    googletag.enableServices();
+
+    googletag.display('div-a');
+    googletag.display('div-b');
+    googletag.display('div-c');
+    googletag.display('div-d');
+
+    document.getElementById('viewport-wide').addEventListener('click', function () {
+      googletag.mock.setViewportDimensions(1024, 768);
+      log('viewport set to 1024x768');
+    });
+    document.getElementById('viewport-narrow').addEventListener('click', function () {
+      googletag.mock.setViewportDimensions(320, 480);
+      log('viewport set to 320x480');
+    });
+    document.getElementById('refresh-b').addEventListener('click', function () {
+      pubads.refresh([slotB]);
+    });
+    document.getElementById('refresh-all').addEventListener('click', function () {
+      pubads.refresh();
+    });
+    document.getElementById('reset-mock').addEventListener('click', function () {
+      googletag.mock.reset();
+      log('--- mock reset ---');
+    });
+  });
+</script>
+
+</body>
+</html>
