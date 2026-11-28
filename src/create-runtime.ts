@@ -1,3 +1,4 @@
+import { enums } from './enums';
 import { MockNamespace } from './mock-namespace';
 import { PubAdsService } from './pubads-service';
 import { SizeMappingBuilder } from './size-mapping';
@@ -112,6 +113,8 @@ export function createGoogletagMock(): Googletag {
       }
       return result;
     },
+
+    enums,
 
     mock,
   };
